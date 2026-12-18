@@ -1,0 +1,38 @@
+x402 demo merchant listening on http://127.0.0.1:41779
+settlement mode: simulated (default; live-pay is opt-in, see demo/agent.mjs)
+
+=== Scenario 1. allowlisted merchant, 1 XLM (within policy) ===
+GET http://127.0.0.1:41779/premium-report
+  -> HTTP 402
+  402 requirements: 1 XLM of CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC (XLM)
+    payTo=GDKCFYFWT4NJXF3D4OPPYYPIS2ZQH536ISSLBGLLWURHKB3LYNIPOIPZ network=stellar-testnet resource=/premium-report
+  policy state: local mirror (RPC unreachable: Account not found: GD2ET47OJIR7POWYS3H2JJO5LFVKRR7MDUF4T3OLCH2C32S5QAY6WAIJ)
+    paused=false allowlisted=true cap=2 XLM budget=10 XLM spentToday=0 XLM
+  policy check: OK
+  contract pay() simulation: FAILED (Account not found: GD2ET47OJIR7POWYS3H2JJO5LFVKRR7MDUF4T3OLCH2C32S5QAY6WAIJ)
+  retry with X-PAYMENT proof (mode=simulated)
+  -> HTTP 200
+  outcome=paid http=200 -> PASS
+  resource served: "orbit-premium-report"
+
+=== Scenario 2. non-allowlisted merchant, 1 XLM ===
+GET http://127.0.0.1:41779/stranger-report
+  -> HTTP 402
+  402 requirements: 1 XLM of CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC (XLM)
+    payTo=GDZFIWOJQ4NID2LBFXLNJL7ULGN7DMQG5DAO7O6STW64PENWM6PUJ3BW network=stellar-testnet resource=/stranger-report
+  policy state: local mirror (RPC unreachable: Account not found: GD2ET47OJIR7POWYS3H2JJO5LFVKRR7MDUF4T3OLCH2C32S5QAY6WAIJ)
+    paused=false allowlisted=false cap=2 XLM budget=10 XLM spentToday=0 XLM
+  POLICY REJECT (no payment sent): merchant not in allowlist [Error(Contract, #4) MerchantNotAllowlisted]
+  outcome=rejected-by-policy http=402 reason="merchant not in allowlist" -> PASS
+
+=== Scenario 3. allowlisted merchant, 5 XLM (over 2 XLM cap) ===
+GET http://127.0.0.1:41779/premium-report-pro
+  -> HTTP 402
+  402 requirements: 5 XLM of CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC (XLM)
+    payTo=GDKCFYFWT4NJXF3D4OPPYYPIS2ZQH536ISSLBGLLWURHKB3LYNIPOIPZ network=stellar-testnet resource=/premium-report-pro
+  policy state: local mirror (RPC unreachable: Account not found: GD2ET47OJIR7POWYS3H2JJO5LFVKRR7MDUF4T3OLCH2C32S5QAY6WAIJ)
+    paused=false allowlisted=true cap=2 XLM budget=10 XLM spentToday=0 XLM
+  POLICY REJECT (no payment sent): over per-payment cap (2 XLM) [Error(Contract, #5) OverPerPaymentCap]
+  outcome=rejected-by-policy http=402 reason="over per-payment cap (2 XLM)" -> PASS
+
+ALL SCENARIOS PASS

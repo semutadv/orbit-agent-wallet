@@ -4,7 +4,8 @@
   "description": "Agent wallet with real limits on Stellar: Soroban spending-policy contract (daily budget, per-payment cap, merchant allowlist, kill switch)",
   "scripts": {
     "foundation": "node src/foundation.mjs",
-    "deploy:testnet": "node scripts/deploy-testnet.mjs"
+    "deploy:testnet": "node scripts/deploy-testnet.mjs",
+    "demo:x402": "node demo/run-demo.mjs"
   },
   "keywords": [],
   "author": "",

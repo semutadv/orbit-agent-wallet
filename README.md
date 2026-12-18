@@ -71,6 +71,8 @@ agent ──pay(merchant, amt)───▶ │  kill switch?           │──
   (owner/agent/merchant accounts, friendbot, settled testnet payment).
 - `dashboard/index.html` — interactive owner dashboard demo (budget bar,
   allowlist, policy simulator, kill switch, audit log; simulation only).
+- `demo/` — x402 paywall demo: merchant server, agent client with the
+  policy gate, and a one-command scenario runner (see below).
 
 ## How to run
 
@@ -94,13 +96,54 @@ node scripts/deploy-testnet.mjs
 Note: submission goes through Soroban RPC `sendTransaction` — Horizon
 `POST /transactions` hangs behind some proxies.
 
+## x402 demo merchant
+
+An x402-style paywall the agent pays **within policy** — or refuses to pay
+when the owner's rules say no:
+
+```bash
+npm install
+npm run demo:x402        # merchant + agent, three scenarios, asserted
+```
+
+Flow per resource: `GET` → **HTTP 402** with x402 payment requirements
+(amount in stroops, native-XLM SAC asset, `payTo`, `stellar-testnet`,
+resource) → the agent checks the OrbitPolicy rules in contract order
+(kill switch → allowlist → per-payment cap → daily budget), reading **live
+contract state via Soroban RPC simulation** when reachable (local mirror
+fallback, clearly logged) → if policy rejects, the agent stops **before
+paying** → otherwise it retries with a signed `X-PAYMENT` proof and the
+merchant serves **HTTP 200** + resource (nonce replay is rejected).
+
+Scenarios (real testnet addresses from `testnet-proof.json`):
+
+| Resource | Price | payTo | Result |
+|---|---|---|---|
+| `/premium-report` | 1 XLM | allowlisted merchant | 402 → 200, resource served |
+| `/stranger-report` | 1 XLM | non-allowlisted address | agent rejects (`MerchantNotAllowlisted`), no payment |
+| `/premium-report-pro` | 5 XLM | allowlisted merchant | agent rejects (`OverPerPaymentCap`), no payment |
+
+Run the pieces separately with `node demo/merchant.mjs` (port 4021) and
+`node demo/agent.mjs http://localhost:4021/premium-report`. Captured run:
+[`demo/x402-demo-log.txt`](./demo/x402-demo-log.txt).
+
+**Honest limits:** default settlement is *simulated* — the proof is a
+signed payment authorization plus the result of simulating
+`OrbitPolicy.pay()` against live testnet state; no funds move. A real
+testnet settlement mode exists but is double-gated OFF by default
+(`--live-pay` flag **and** `ORBIT_LIVE_PAY=1`, agent secret from
+`.secrets.json`); the merchant can require it with
+`MERCHANT_REQUIRE_LIVE=1`, in which case it verifies the payment tx on
+Soroban RPC before serving.
+
 ## Honest status & roadmap
 
 Built for **Stellar Hacks: Full Orbit** (Dec 2026). Working today: policy
 contract deployed + proven on testnet, unit tests, deploy script, owner
-dashboard demo. Next before the deadline: x402 paywall demo merchant the
-agent pays within policy, dashboard wired to live contract state, demo
-video. Not audited; testnet only — do not use with real funds yet.
+dashboard demo, x402 paywall demo merchant the agent pays within policy
+(simulated settlement by default, live-pay opt-in). Next before the
+deadline: dashboard wired to live contract state, demo video. Not
+audited; testnet only — do not use with real funds yet.
 
 ## License
 
