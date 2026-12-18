@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Agent Wallet — Owner Dashboard (Testnet Demo)</title>
+<style>
+:root{--bg:#0b1020;--card:#141b33;--line:#263157;--txt:#eef1ff;--mut:#9aa7d0;--ok:#3ddc97;--bad:#ff6b81;--acc:#7c9cff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1d2a5e,var(--bg));color:var(--txt);padding:24px}
+.wrap{max-width:880px;margin:auto}h1{font-size:28px;margin:0 0 4px}.sub{color:var(--mut);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.big{font-size:34px;font-weight:800}.mut{color:var(--mut);font-size:13px}.mono{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
+.bar{height:12px;background:#0b1020;border-radius:99px;overflow:hidden;margin:10px 0}.fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));width:10%;transition:width .3s}
+label{display:block;margin:14px 0 6px;color:var(--mut);font-size:13px}input[type=range]{width:100%}select,button{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1020;color:var(--txt);font-size:15px}
+button{background:var(--acc);color:#08102b;font-weight:800;cursor:pointer;margin-top:16px}button.kill{background:transparent;color:var(--bad);border-color:var(--bad)}
+#verdict{margin-top:14px;padding:12px;border-radius:10px;display:none;font-weight:700}
+.ok{background:rgba(61,220,151,.15);color:var(--ok)}.bad{background:rgba(255,107,129,.15);color:var(--bad)}
+ul{margin:8px 0;padding-left:18px;color:var(--mut);font-size:14px;line-height:1.7}a{color:var(--acc)}
+</style></head><body><div class="wrap">
+<h1>🛰️ Orbit Agent Wallet</h1>
+<div class="sub">Owner dashboard — demo testnet Stellar. Agent boleh bayar, tapi cuma di dalam pagar yang owner pasang.</div>
+<div class="grid">
+ <div class="card"><div class="mut">Budget harian</div><div class="big"><span id="spent">1</span> / 10 XLM</div>
+ <div class="bar"><div class="fill" id="fill"></div></div><div class="mut">Sisa hari ini: <b id="left">9 XLM</b> · cap per pembayaran: <b>2 XLM</b></div></div>
+ <div class="card"><div class="mut">Allowlist merchant</div><div class="mono" style="margin-top:10px">GDKCFYFWT4NJXF3D4OPPYYPIS2ZQH536ISSLBGLLWURHKB3LYNIPOIPZ</div>
+ <div class="mut" style="margin-top:10px">Agent: <span class="mono">GD2ET47OJIR7POWYS3H2JJO5LFVKRR7MDUF4T3OLCH2C32S5QAY6WAIJ</span></div>
+ <div class="mut" style="margin-top:10px">Bukti pembayaran testnet 1 XLM: <a href="https://stellar.expert/explorer/testnet/tx/fab29f6ef0f2970ceefd490f84c6f6692887dfd4b6bb83f140fbed87646cfe5b" target="_blank" rel="noopener">fab29f6e…6cfe5b ↗</a></div></div>
+ <div class="card"><div class="mut">Coba policy-nya (simulasi, nggak ada dana bergerak)</div>
+ <label>Tujuan pembayaran</label><select id="dest"><option value="merchant">Merchant di allowlist</option><option value="stranger">Alamat asing (nggak di allowlist)</option></select>
+ <label>Jumlah: <b id="amtLabel">1 XLM</b></label><input type="range" id="amt" min="0.5" max="12" step="0.5" value="1">
+ <button id="try">Minta agent bayar</button>
+ <button class="kill" id="kill">⛔ Kill switch: bekukan agent</button>
+ <div id="verdict"></div></div>
+ <div class="card"><div class="mut">Audit log keputusan</div><ul id="log">
+ <li>✅ 1 XLM → merchant allowlist — disetujui &amp; settled di testnet</li>
+ <li>⛔ 1 XLM → alamat non-allowlist — ditolak policy</li></ul>
+ <div class="mut">Milestone berikutnya: policy dipindah ke kontrak Soroban, jadi limit tetap berlaku walau key agent bocor.</div></div>
+</div></div>
+<script>
+let spent=1,killed=false;const daily=10,cap=2;
+const $=id=>document.getElementById(id);
+$('amt').oninput=e=>$('amtLabel').textContent=e.target.value+' XLM';
+function render(){$('spent').textContent=spent;$('left').textContent=(daily-spent)+' XLM';$('fill').style.width=(spent/daily*100)+'%';}
+$('try').onclick=()=>{const amt=parseFloat($('amt').value),dest=$('dest').value;let ok=true,why='disetujui policy';
+ if(killed){ok=false;why='agent dibekukan kill switch';}
+ else if(dest!=='merchant'){ok=false;why='tujuan tidak ada di allowlist';}
+ else if(amt>cap){ok=false;why='melebihi cap per pembayaran (2 XLM)';}
+ else if(spent+amt>daily){ok=false;why='melebihi budget harian (10 XLM)';}
+ const v=$('verdict');v.style.display='block';v.className=ok?'ok':'bad';
+ v.textContent=(ok?'✅ ':'⛔ ')+amt+' XLM — '+why+(ok?' (simulasi; di produk nyata agent yang tanda tangan)':'');
+ if(ok)spent+=amt;render();
+ const li=document.createElement('li');li.textContent=(ok?'✅ ':'⛔ ')+amt+' XLM → '+(dest==='merchant'?'merchant allowlist':'alamat asing')+' — '+why;$('log').prepend(li);};
+$('kill').onclick=()=>{killed=!killed;$('kill').textContent=killed?'▶️ Kill switch: cairkan agent lagi':'⛔ Kill switch: bekukan agent';
+ const li=document.createElement('li');li.textContent=killed?'⛔ Owner membekukan agent (kill switch)':'▶️ Owner mencairkan agent';$('log').prepend(li);};
+render();
+</script></body></html>

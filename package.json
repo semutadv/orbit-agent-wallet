@@ -1,0 +1,16 @@
+{
+  "name": "orbit-agent-wallet",
+  "version": "1.0.0",
+  "description": "Agent wallet with real limits on Stellar: Soroban spending-policy contract (daily budget, per-payment cap, merchant allowlist, kill switch)",
+  "scripts": {
+    "foundation": "node src/foundation.mjs",
+    "deploy:testnet": "node scripts/deploy-testnet.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "type": "module"
+}
